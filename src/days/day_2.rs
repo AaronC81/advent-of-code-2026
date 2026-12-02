@@ -2,14 +2,15 @@ use std::str::FromStr;
 
 use crate::aoc::Part;
 
-#[derive(Debug, Copy, Clone, PartialEq, Eq)]
+#[derive(Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord)]
 enum WaypointColour {
+    // Ordered to give longest distance when sorted
     Red,
-    Orange,
-    Yellow,
-    Green,
-    Blue,
     Violet,
+    Blue,
+    Green,
+    Yellow,
+    Orange,
 }
 
 impl FromStr for WaypointColour {
@@ -84,24 +85,20 @@ impl Robot {
 }
 
 pub fn day_2(input: &str, part: Part) -> Result<String, String> {
-    match part {
-        Part::PartOne => {
-            let mut robot = Robot::new();
-        
-            let waypoints: Vec<WaypointColour> = input
-                .chars()
-                .map(|c| c.to_string().parse())
-                .collect::<Result<_, _>>()?;
-        
-            for waypoint in waypoints {
-                robot.move_to(waypoint);
-            }
-        
-            Ok(robot.distance_travelled.to_string())
-        }
+    let mut waypoints: Vec<WaypointColour> = input
+        .chars()
+        .map(|c| c.to_string().parse())
+        .collect::<Result<_, _>>()?;
 
-        Part::PartTwo => {
-            todo!()
-        }
+    if part == Part::PartTwo {
+        waypoints.sort();
     }
+
+    let mut robot = Robot::new();
+        
+    for waypoint in waypoints {
+        robot.move_to(waypoint);
+    }
+
+    Ok(robot.distance_travelled.to_string())
 }
