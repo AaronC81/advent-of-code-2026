@@ -1,11 +1,20 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use crate::aoc::Part;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 struct Tree {
     x: usize,
     y: usize,
+}
+
+impl Tree {
+    fn distance_to(self, other: Tree) -> (isize, isize) {
+        (
+            other.x as isize - self.x as isize,
+            other.y as isize - self.y as isize,
+        )
+    }
 }
 
 #[derive(Debug)]
@@ -15,48 +24,87 @@ struct TreeIndex {
     by_y: HashMap<usize, Vec<Tree>>,
 }
 
-pub fn day_3(input: &str, part: Part) -> Result<String, String> {
-    if part == Part::PartTwo { todo!() }
-    
+pub fn day_3(input: &str, part: Part) -> Result<String, String> {    
     let trees = parse_trees(input).collect::<Vec<_>>();
     let tree_index = index_trees(&trees);
 
-    // Check squares by treating each tree as a top-left candidate
-    let mut tree_squares = vec![];
-    for top_left_candidate in &trees {
-        for top_right_candidate in tree_index.by_y.get(&top_left_candidate.y).unwrap_or(&vec![]) {
-            if top_right_candidate.x <= top_left_candidate.x {
-                continue;
+    match part {
+        Part::PartOne => {
+            // Check squares by treating each tree as a top-left candidate
+            let mut tree_squares = vec![];
+            for top_left_candidate in &trees {
+                for top_right_candidate in tree_index.by_y.get(&top_left_candidate.y).unwrap_or(&vec![]) {
+                    if top_right_candidate.x <= top_left_candidate.x {
+                        continue;
+                    }
+        
+                    let width = top_right_candidate.x - top_left_candidate.x;
+        
+                    for bottom_left_candidate in tree_index.by_x.get(&top_left_candidate.x).unwrap_or(&vec![]) {
+                        if bottom_left_candidate.y <= top_left_candidate.y {
+                            continue;
+                        }
+        
+                        let height = bottom_left_candidate.y - top_left_candidate.y;
+        
+                        if width != height {
+                            // Not a square
+                            continue;
+                        }
+        
+                        let bottom_right_candidate = tree_index.by_xy.get(&(top_right_candidate.x, bottom_left_candidate.y));
+                        if let Some(bottom_right_candidate) = bottom_right_candidate {
+                            tree_squares.push((
+                                *top_left_candidate,
+                                *top_right_candidate,
+                                *bottom_left_candidate,
+                                *bottom_right_candidate,
+                            ))
+                        }
+                    }
+                }
             }
 
-            let width = top_right_candidate.x - top_left_candidate.x;
+            Ok(tree_squares.len().to_string())
+        }
 
-            for bottom_left_candidate in tree_index.by_x.get(&top_left_candidate.x).unwrap_or(&vec![]) {
-                if bottom_left_candidate.y <= top_left_candidate.y {
-                    continue;
-                }
+        Part::PartTwo => {
+            let mut tree_squares = HashSet::new();
+            for t1 in &trees {
+                for t2 in &trees {
+                    if t1 == t2 {
+                        continue;
+                    }
+                    
+                    let (xd, yd) = t1.distance_to(*t2);
+                    if xd < 0 && yd < 0 {
+                        continue;
+                    }
 
-                let height = bottom_left_candidate.y - top_left_candidate.y;
+                    let (Ok(x_t3), Ok(y_t3)) = ((t2.x as isize + yd).try_into(), (t2.y as isize - xd).try_into()) else {
+                        continue;
+                    };
 
-                if width != height {
-                    // Not a square
-                    continue;
-                }
+                    let Some(t3) = tree_index.by_xy.get(&(x_t3, y_t3)) else {
+                        continue;
+                    };
 
-                let bottom_right_candidate = tree_index.by_xy.get(&(top_right_candidate.x, bottom_left_candidate.y));
-                if let Some(bottom_right_candidate) = bottom_right_candidate {
-                    tree_squares.push((
-                        *top_left_candidate,
-                        *top_right_candidate,
-                        *bottom_left_candidate,
-                        *bottom_right_candidate,
-                    ))
+                    let (Ok(x_t4), Ok(y_t4)) = ((t1.x as isize + yd).try_into(), (t1.y as isize - xd).try_into()) else {
+                        continue;
+                    };
+                    let Some(t4) = tree_index.by_xy.get(&(x_t4, y_t4)) else {
+                        continue;
+                    };
+
+                    let mut trees = [*t1, *t2, *t3, *t4];
+                    trees.sort();
+                    tree_squares.insert(trees);
                 }
             }
+
+            Ok(tree_squares.len().to_string())
         }
     }
-
-    Ok(tree_squares.len().to_string())
 }
 
 fn parse_trees(input: &str) -> impl Iterator<Item = Tree> {
