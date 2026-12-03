@@ -1,13 +1,15 @@
-use crate::{aoc::Part, days::{day_1::day_1, day_2::day_2}};
+use crate::{aoc::Part, days::{day_1::day_1, day_2::day_2, day_3::day_3}};
 
 pub mod day_1;
 pub mod day_2;
+pub mod day_3;
 
 pub type DayFn = dyn Fn(&str, Part) -> Result<String, String>;
 
-pub const DAYS: [&'static DayFn; 2] = [
+pub const DAYS: [&'static DayFn; 3] = [
     &day_1,
     &day_2,
+    &day_3,
 ];
 
 pub fn get_day_fn(day_number: u32) -> Result<&'static DayFn, String> {
