@@ -20,8 +20,6 @@ impl Tree {
 #[derive(Debug)]
 struct TreeIndex {
     by_xy: HashMap<(usize, usize), Tree>,
-    by_x: HashMap<usize, Vec<Tree>>,
-    by_y: HashMap<usize, Vec<Tree>>,
 }
 
 impl TreeIndex {
@@ -90,14 +88,10 @@ fn parse_trees(input: &str) -> impl Iterator<Item = Tree> {
 fn index_trees<'t>(trees: &[Tree]) -> TreeIndex {
     let mut index = TreeIndex {
         by_xy: HashMap::new(),
-        by_x: HashMap::new(),
-        by_y: HashMap::new(),
     };
 
     for tree in trees {
         index.by_xy.insert((tree.x, tree.y), *tree);
-        index.by_x.entry(tree.x).or_default().push(*tree);
-        index.by_y.entry(tree.y).or_default().push(*tree);
     }
 
     index
